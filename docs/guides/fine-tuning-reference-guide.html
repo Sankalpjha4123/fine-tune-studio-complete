@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fine-Tuning Reference Guide</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --fg:#1d1d1f; --muted:#6b6b70; --line:#d9d9de;
+  --teal:#0f8b7d; --teal-bg:#e3f4f1; --purple:#6a4bc4; --purple-bg:#eeeafb;
+  --amber:#b86e00; --amber-bg:#fdf1dc; --coral:#c8452f; --coral-bg:#fbe7e3;
+  --gray-bg:#efeff2; --blue:#2463c9; --blue-bg:#e4edfb;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141416; --card:#1d1d20; --fg:#ececef; --muted:#9a9aa2; --line:#34343a;
+    --teal:#3cc4b2; --teal-bg:#123330; --purple:#a58cf5; --purple-bg:#262040;
+    --amber:#f0b34a; --amber-bg:#3a2b10; --coral:#f07a64; --coral-bg:#3d1d17;
+    --gray-bg:#26262b; --blue:#6ea2f5; --blue-bg:#16243d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141416; --card:#1d1d20; --fg:#ececef; --muted:#9a9aa2; --line:#34343a;
+  --teal:#3cc4b2; --teal-bg:#123330; --purple:#a58cf5; --purple-bg:#262040;
+  --amber:#f0b34a; --amber-bg:#3a2b10; --coral:#f07a64; --coral-bg:#3d1d17;
+  --gray-bg:#26262b; --blue:#6ea2f5; --blue-bg:#16243d;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:19px;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--fg);color:var(--bg);font-size:13px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:0 0 18px}
+section[id]{scroll-margin-top:16px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+.card{border-radius:12px;padding:14px;border:1px solid var(--line)}
+.card h3{margin:0 0 6px}
+.card p{margin:0}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:3px 0}
+.card .lbl{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.c-teal{background:var(--teal-bg);border-color:var(--teal)}
+.c-coral{background:var(--coral-bg);border-color:var(--coral)}
+.c-purple{background:var(--purple-bg);border-color:var(--purple)}
+.c-blue{background:var(--blue-bg);border-color:var(--blue)}
+.c-gray{background:var(--gray-bg)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.tbl-wrap{overflow-x:auto;margin:0 0 10px}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.goal{font-size:16px;font-weight:600;border-left:4px solid var(--purple);padding:4px 0 4px 14px;margin:0 0 14px}
+.note{background:var(--gray-bg);border-radius:10px;padding:10px 14px;margin:14px 0 0;font-size:13.5px;color:var(--muted)}
+.note ul{margin:6px 0 0;padding-left:18px} .note li{margin:3px 0}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr)}
+.side{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 10px 24px 12px;border-right:1px solid var(--line);background:var(--card)}
+.side-title{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 8px}
+.side a{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:8px;color:var(--fg);text-decoration:none;font-size:13.5px;line-height:1.35}
+.side a span{flex:none;width:20px;color:var(--muted);font-weight:700}
+.side a:hover{background:var(--gray-bg)}
+main{max-width:1180px;margin:0;padding:24px 28px 60px 24px}
+.hero{display:flex;gap:22px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,var(--purple-bg),var(--card));border:1px solid var(--line);border-radius:16px;padding:20px 24px;margin:0 0 18px}
+.hero .big{font-size:18px;line-height:1.5;font-weight:600;margin:0}
+.hpills{display:flex;gap:8px;flex:none}
+.hpill{display:inline-block;text-align:center;padding:8px 16px;border-radius:999px;font-weight:700;font-size:14px;border:1px solid var(--line)}
+.p1{background:var(--purple-bg);color:var(--purple)} .p2{background:var(--blue-bg);color:var(--blue)} .p3{background:var(--teal-bg);color:var(--teal)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 4px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--gray-bg)}
+.stat b{display:block;font-size:18px;line-height:1.3}
+.stat span{font-size:12.5px;color:var(--muted)}
+.cat{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--purple)}
+.cat small{font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);font-size:12.5px}
+.cat::after{content:"";flex:1;height:1px;background:var(--line)}
+.cat.ok{color:var(--teal)} .cat.no{color:var(--coral)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.model{font-weight:600;white-space:nowrap}
+td.model small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.size{font-weight:700}
+.est{color:var(--muted)}
+tr.in td:first-child{box-shadow:inset 3px 0 0 var(--teal)}
+table.sortable{min-width:980px}
+table.sortable th{cursor:pointer;user-select:none;white-space:nowrap}
+table.sortable th:hover{color:var(--fg)}
+th[aria-sort="ascending"]::after{content:" ▲"} th[aria-sort="descending"]::after{content:" ▼"}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.yes{background:var(--teal-bg);color:var(--teal)}
+.pill.no{background:var(--gray-bg);color:var(--muted)}
+.pill.w{background:var(--purple-bg);color:var(--purple)}
+.pill.v{background:var(--blue-bg);color:var(--blue)}
+.pill.wv{background:var(--amber-bg);color:var(--amber)}
+.pill.fmt{background:var(--gray-bg);color:var(--fg)}
+.pill.com{background:var(--coral-bg);color:var(--coral)}
+.flag{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:1px 7px}
+.flag.cn{background:var(--coral-bg);color:var(--coral)} .flag.us{background:var(--blue-bg);color:var(--blue)} .flag.fr{background:var(--purple-bg);color:var(--purple)}
+@media (max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.layout{display:block}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:16px}main{padding:20px 16px 60px}section{padding:16px}.hero{flex-direction:column;align-items:flex-start}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr}h1{font-size:23px}.hpills{flex-wrap:wrap}}
+@media print{
+  .side{display:none!important} .layout{display:block!important} main{max-width:none!important;padding:0!important}
+  body{background:#fff;font-size:11px;line-height:1.4}
+  h1{font-size:22px} h2{font-size:15.5px;margin-bottom:8px} h3{font-size:12.5px;margin:6px 0 4px}
+  section{padding:12px 16px;margin:0 0 8px}
+  .card,tr{break-inside:avoid} h2{break-after:avoid} .cat{break-after:avoid}
+  .stats{grid-template-columns:repeat(4,1fr)!important}
+  .g2{grid-template-columns:repeat(2,1fr)!important} .g3{grid-template-columns:repeat(3,1fr)!important}
+  .hero{flex-direction:row!important;align-items:center!important;padding:12px 16px} .hero .big{font-size:14px}
+  th,td{padding:4px 6px;font-size:10.5px} table.sortable{min-width:0}
+  @page{size:A4;margin:10mm}
+}
+</style>
+<style>
+.formula{background:var(--gray-bg);border-radius:10px;padding:12px 16px;margin:4px 0 14px;font-weight:600}
+.formula small{display:block;font-weight:400;color:var(--muted);margin-top:4px}
+td.ok{color:var(--teal);font-weight:700} td.warn{color:var(--amber);font-weight:700} td.bad{color:var(--coral);font-weight:700}
+td.nw{white-space:nowrap}
+code{font:12.5px/1.4 ui-monospace,Consolas,monospace;background:var(--gray-bg);border-radius:5px;padding:1px 5px}
+.how-steps{margin:2px 0 12px;padding-left:20px}
+.how-steps li{margin:5px 0;font-size:14.5px;line-height:1.48;padding-left:2px}
+.how-steps li::marker{color:var(--teal);font-weight:800}
+.err{color:var(--muted)}
+.side a.sub{margin:0;padding:3px 8px 3px 36px;font-size:12.5px;color:var(--muted)}
+.side a.sub span{width:18px;font-weight:600}
+</style>
+<style>
+pre{font:12.5px/1.5 ui-monospace,Consolas,monospace;background:var(--gray-bg);border-radius:10px;padding:12px 16px;overflow-x:auto;margin:6px 0 14px;white-space:pre}
+dl.gloss{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 16px}
+dl.gloss dt{font-weight:700}
+dl.gloss dd{margin:0}
+@media (max-width:640px){dl.gloss{grid-template-columns:1fr}dl.gloss dd{margin:0 0 8px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" aria-label="Contents">
+  <div class="side-title">Contents</div>
+  <a href="#s1"><span>1</span>The project in one view</a>
+  <a href="#s2"><span>2</span>Data: 10-K and the dataset</a>
+  <a href="#s3"><span>3</span>Base model</a>
+  <a href="#s4"><span>4</span>Fine-tuning method</a>
+  <a href="#s5"><span>5</span>Training</a>
+  <a href="#s6"><span>6</span>Validation and fitting</a>
+  <a href="#s7"><span>7</span>Evaluation and F1</a>
+  <a href="#s8"><span>8</span>Merge and deployment</a>
+  <a href="#s9"><span>9</span>Infrastructure</a>
+  <a href="#s10"><span>10</span>Tools used</a>
+  <a href="#s11"><span>11</span>Glossary</a>
+</nav>
+<main>
+
+<h1>Fine-Tuning POC: Reference Guide</h1>
+<p class="sub">Reference · 7 November 2026 · Prepared by Sankalp · for AI MicroCloud</p>
+
+<div class="hero">
+  <p class="big">Every dataset, model, setting, measure, tool and platform step used to fine-tune Qwen 2.5 7B on financial questions and run it as an AI MicroCloud inference, each with a short explanation.</p>
+  <div class="hpills"><span class="hpill p1">Concepts</span><span class="hpill p2">Settings</span><span class="hpill p3">Tools</span></div>
+</div>
+
+<section id="s1">
+  <h2><span class="n">1</span>The project in one view</h2>
+<pre>Financial QA data (10-K) → Qwen 2.5 7B + QLoRA → Evaluation → Merge
+  → Hugging Face (private) → Model Hub → Inference (vLLM) → Chat / API</pre>
+  <div class="stats">
+    <div class="stat"><b>5,760</b><span>training examples</span></div>
+    <div class="stat"><b>~23 min</b><span>training on one RTX A5000</span></div>
+    <div class="stat"><b>1.326 → 0.947</b><span>validation loss</span></div>
+    <div class="stat"><b>Running</b><span>finance-qwen inference</span></div>
+  </div>
+  <p class="note">Goal: a proof of concept (POC), a small working demo, that a model can be adapted to finance (domain adaptation) and served on AI MicroCloud.</p>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>Data: 10-K and the dataset</h2>
+  <div class="grid g2">
+    <div class="card c-blue"><div class="lbl">Source documents</div><h3>Form 10-K</h3><p>The annual report every US public company files with the SEC (Securities and Exchange Commission). It is public on SEC EDGAR. "10-K" is the form's name, not a number of items.</p></div>
+    <div class="card c-purple"><div class="lbl">Dataset</div><h3>virattt/financial-qa-10K</h3><p>7,000 question-and-answer pairs built from 10-K filings of 69 companies, on Hugging Face. Columns: question, answer, context, ticker, filing.</p></div>
+  </div>
+  <div class="cat">Main sections of a 10-K</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Item</th><th>Contents</th></tr></thead>
+    <tbody>
+      <tr><td>Item 1</td><td>Business: what the company does</td></tr>
+      <tr><td>Item 1A</td><td>Risk factors</td></tr>
+      <tr><td>Item 7</td><td>Management's discussion and analysis (MD&amp;A)</td></tr>
+      <tr><td><b>Item 8</b></td><td><b>Financial statements and supplementary data</b></td></tr>
+      <tr><td>Item 15</td><td>Exhibits and the list of financial statements</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cat">How the data was prepared</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>File</th><th>Rows</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>train.jsonl</code></td><td class="num">5,760</td><td>The model learns from it</td></tr>
+      <tr><td><code>val.jsonl</code></td><td class="num">640</td><td>Checked during training (validation loss)</td></tr>
+      <tr><td><code>test.jsonl</code></td><td class="num">600</td><td>Final check; six companies (AXP, COST, EA, GIS, KR, PLTR) never seen in training</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>JSONL (JSON Lines):</b> one JSON object per line, one example per line. Each row was turned into chat format:</p>
+<pre>{"messages": [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]}</pre>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>Base model</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Item</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td><b>Model</b></td><td><code>Qwen/Qwen2.5-7B-Instruct</code></td></tr>
+      <tr><td><b>Size</b></td><td>7.6 billion parameters, 15.2 GB</td></tr>
+      <tr><td><b>Precision</b></td><td>BF16: 16 bits (2 bytes) per weight</td></tr>
+      <tr><td><b>File format</b></td><td>Safetensors</td></tr>
+      <tr><td><b>License</b></td><td>Apache 2.0, not gated</td></tr>
+      <tr><td><b>Type</b></td><td>Instruct: already trained to follow instructions and answer questions</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Llama 3.1 8B was planned first, but its download returned HTTP 401 because the account had no access to the gated model. A small model, SmolLM2-360M, was used only to test the process on the laptop.</p>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>Fine-tuning method</h2>
+  <div class="grid g3">
+    <div class="card c-teal"><div class="lbl">Fine-tuning</div><p>Further training of a pre-trained model on task data. Its weights change, so its answers change.</p></div>
+    <div class="card c-blue"><div class="lbl">LoRA</div><p>Original weights frozen; small extra matrices trained beside them: <code>W + A × B</code>.</p></div>
+    <div class="card c-purple"><div class="lbl">QLoRA (used)</div><p>LoRA with the frozen base model stored in 4-bit, so it needs far less GPU memory.</p></div>
+  </div>
+  <div class="cat">LoRA settings used</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Setting</th><th>Value</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><b>Rank (<code>r</code>)</b></td><td>16</td><td>Inner size of A and B: the extra weights' capacity</td></tr>
+      <tr><td><b>Alpha</b></td><td>32</td><td>Scales LoRA's effect by alpha ÷ rank = 2</td></tr>
+      <tr><td><b>Dropout</b></td><td>0.05</td><td>Randomly drops 5% of LoRA's input during training to reduce memorising</td></tr>
+      <tr><td><b>Target modules</b></td><td><code>q_proj</code>, <code>k_proj</code>, <code>v_proj</code>, <code>o_proj</code></td><td>The attention layer's query, key, value and output matrices</td></tr>
+      <tr><td><b>4-bit format</b></td><td>NF4, double quantization</td><td>QLoRA's way of storing the frozen weights</td></tr>
+      <tr><td><b>Trainable weights</b></td><td>~10.1 million</td><td>About 0.13% of 7.6 billion (calculated from the model's configuration)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The trained LoRA weights are saved separately as an <b>adapter</b>. The base model stays unchanged unless the adapter is merged into it.</p>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>Training</h2>
+  <p>Each training step runs this loop on a batch of examples:</p>
+<pre>Input tokens → Prediction → Loss → Gradients → Weight update → Next batch</pre>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><b>Token</b></td><td>A piece of text converted into a number</td></tr>
+      <tr><td><b>Loss</b></td><td>How wrong the prediction is; cross-entropy = −ln(probability of the correct token)</td></tr>
+      <tr><td><b>Gradient</b></td><td>Which way, and how much, each trainable weight should change; found by backpropagation (chain rule)</td></tr>
+      <tr><td><b>Update</b></td><td>new weight = old weight − learning rate × gradient</td></tr>
+      <tr><td><b>Labels</b></td><td>The correct next token at each position; question tokens are ignored, so only answers are learned</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cat">Training settings used</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Setting</th><th>Value</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><b>Epochs</b></td><td>2</td><td>Passes through all the training data</td></tr>
+      <tr><td><b>Batch size</b></td><td>4</td><td>Examples processed together</td></tr>
+      <tr><td><b>Gradient accumulation</b></td><td>2</td><td>Update after 2 batches, so 8 examples per update</td></tr>
+      <tr><td><b>Steps</b></td><td>1,440</td><td>Number of weight updates</td></tr>
+      <tr><td><b>Learning rate</b></td><td>2e-4</td><td>Size of each update</td></tr>
+      <tr><td><b>Optimizer</b></td><td>Paged AdamW 8-bit</td><td>Applies updates with low memory use</td></tr>
+      <tr><td><b>Gradient checkpointing</b></td><td>On</td><td>Recomputes some values to save memory</td></tr>
+      <tr><td><b>Checkpoints</b></td><td>Every 200 steps, best kept</td><td>Saved versions of the model during training</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>Validation and fitting</h2>
+  <p><b>Validation loss</b> is the model's error on data it never trains on. It shows whether the model is really learning or only memorising.</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th></th><th>Underfitting</th><th>Good fit</th><th>Overfitting</th></tr></thead>
+    <tbody>
+      <tr><td><b>Training loss</b></td><td>High</td><td>Low</td><td>Very low</td></tr>
+      <tr><td><b>Validation loss</b></td><td class="bad">High</td><td class="ok">Low</td><td class="bad">High or rising</td></tr>
+      <tr><td><b>Meaning</b></td><td>Did not learn the patterns</td><td>Learned general patterns</td><td>Memorised the training data</td></tr>
+      <tr><td><b>Common fixes</b></td><td>More training, higher learning rate, more capacity</td><td>–</td><td>Fewer epochs, best checkpoint, dropout, more data</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cat">This project's validation loss</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Step</th><th class="num">20</th><th class="num">200</th><th class="num">400</th><th class="num">800</th><th class="num">1,200</th><th class="num">1,400</th><th class="num">1,440</th></tr></thead>
+    <tbody>
+      <tr><td><b>Loss</b></td><td class="num">1.326</td><td class="num">0.988</td><td class="num">0.970</td><td class="num">0.954</td><td class="num">0.961</td><td class="num">0.967</td><td class="num"><b>0.947</b></td></tr>
+    </tbody>
+  </table></div>
+  <p>The loss fell during the first epoch and rose slightly between steps 1,000 and 1,400 (mild overfitting). The lowest value, at the final step, was the version saved.</p>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>Evaluation and F1</h2>
+  <p>The original and fine-tuned models answered the same 100 questions: 50 from trained topics and 50 about unseen companies.</p>
+  <div class="formula">F1 = 2 × precision × recall ÷ (precision + recall)
+    <small>Precision: share of the answer's words found in the correct answer. Recall: share of the correct answer's words found in the answer. 0 = no overlap, 1 = full overlap.</small></div>
+  <p><b>Worked example:</b> correct answer "Item 8 contains Financial Statements and Supplementary Data" (8 words); answer "Item 8" (2 words). Precision 2/2 = 1.0, recall 2/8 = 0.25, F1 = 0.40.</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th></th><th>Trained topics</th><th>Unseen companies</th></tr></thead>
+    <tbody>
+      <tr><td><b>Original model F1</b></td><td class="num">0.209</td><td class="num">0.219</td></tr>
+      <tr><td><b>Fine-tuned model F1</b></td><td class="num ok">0.385</td><td class="num ok">0.355</td></tr>
+      <tr><td><b>Answer length (words)</b></td><td class="num">65 → 18</td><td class="num">66 → 17</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card c-teal"><div class="lbl">Improved</div><p>Short, direct answers in the dataset's style; 10-K structure (such as Item 8) answered correctly even for unseen companies.</p></div>
+    <div class="card c-coral"><div class="lbl">Limitation</div><p>Confident wrong numbers where the original model said it did not know. F1 does not catch this: a wrong figure in the right sentence can still score 0.85.</p></div>
+  </div>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>Merge and deployment</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Step</th><th>What was done</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td><b>Merge</b></td><td>Adapter combined with the original BF16 Qwen weights</td><td><code>finance-qwen</code>, 15.2 GB; matched the adapter on 2 of 3 check questions</td></tr>
+      <tr><td><b>Upload</b></td><td>Pushed to a private Hugging Face repo</td><td><code>Jhasankalp/finance-qwen</code>; all 6 file sizes matched</td></tr>
+      <tr><td><b>Import</b></td><td>AI MicroCloud Model Hub → Import Model → Private Repository</td><td>Status: Ready</td></tr>
+      <tr><td><b>Inference</b></td><td>Start Inference with the g1Small plan (1 GPU, 16 vCPU, 32 GB RAM)</td><td><code>finance-qwen</code> running on vLLM</td></tr>
+      <tr><td><b>Test</b></td><td>Open Chat: "What does Item 8 of a 10-K contain?"</td><td>"Item 8 contains Financial Statements and Supplementary Data."</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cat">Inference arguments (platform defaults, kept)</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Argument</th><th>Value</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>--model</code></td><td><code>Jhasankalp/finance-qwen</code></td><td>Model to load</td></tr>
+      <tr><td><code>--tensor-parallel-size</code></td><td>1</td><td>Number of GPUs to split the model across</td></tr>
+      <tr><td><code>--gpu-memory-utilization</code></td><td>0.9</td><td>Share of GPU memory vLLM may use</td></tr>
+      <tr><td><code>--max-model-len</code></td><td>32768</td><td>Longest input plus output, in tokens</td></tr>
+      <tr><td><code>--enable-chunked-prefill</code></td><td>flag</td><td>Processes long inputs in pieces</td></tr>
+      <tr><td><code>--enable-prefix-caching</code></td><td>flag</td><td>Reuses work for repeated prompt beginnings</td></tr>
+      <tr><td><code>--enable-auto-tool-choice</code>, <code>--tool-call-parser</code></td><td>flag, hermes</td><td>Tool-calling support (not used by this model)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The public endpoint uses the OpenAI-compatible path <code>/v1/chat/completions</code>. Whether an API key is needed was not checked.</p>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>Infrastructure</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Item</th><th>Value</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td><b>Training workstation</b></td><td>JupyterLab on AI MicroCloud (aimb-prod)</td><td>Image with <code>start.sh</code> needed to start</td></tr>
+      <tr><td><b>GPU</b></td><td>NVIDIA RTX A5000, 24 GB</td><td>QLoRA training used about 6 GB</td></tr>
+      <tr><td><b>Permanent storage</b></td><td><code>/home/jovyan/work</code> (98 GB volume)</td><td>Kept after restarts</td></tr>
+      <tr><td><b>Temporary storage</b></td><td><code>~/work</code></td><td>Lost on restart; the first attempt was lost here</td></tr>
+      <tr><td><b>GPU driver</b></td><td>CUDA 12.2 after a restart</td><td>Needed a matching PyTorch build (CUDA 12.6)</td></tr>
+      <tr><td><b>C compiler</b></td><td>GCC, installed with conda</td><td>Needed by one of TRL's training kernels</td></tr>
+      <tr><td><b>Laptop</b></td><td>MX350 2 GB, 7.7 GB RAM</td><td>Only for a small CPU test</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>Tools used</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Tool</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td><b>Python virtual environment (.venv)</b></td><td>Keeping this project's libraries separate</td></tr>
+      <tr><td><b>PyTorch</b></td><td>Calculations, gradients and GPU work</td></tr>
+      <tr><td><b>Hugging Face datasets</b></td><td>Downloading and splitting the dataset</td></tr>
+      <tr><td><b>Transformers</b></td><td>Loading the model and tokenizer</td></tr>
+      <tr><td><b>PEFT</b></td><td>Adding LoRA, loading and merging the adapter</td></tr>
+      <tr><td><b>TRL (SFTTrainer)</b></td><td>Running the training loop, validation and checkpoints</td></tr>
+      <tr><td><b>bitsandbytes</b></td><td>4-bit loading for QLoRA and the 8-bit optimizer</td></tr>
+      <tr><td><b>Accelerate</b></td><td>Handling the hardware</td></tr>
+      <tr><td><b>Hugging Face Hub (<code>hf</code> CLI)</b></td><td>Downloading models and uploading the fine-tuned model</td></tr>
+      <tr><td><b>JupyterLab</b></td><td>Terminal and notebook on the workstation</td></tr>
+      <tr><td><b>nvidia-smi</b></td><td>Checking the GPU and its memory</td></tr>
+      <tr><td><b>vLLM</b></td><td>Serving the model as an API on AI MicroCloud</td></tr>
+      <tr><td><b>AI MicroCloud</b></td><td>Workstation, Model Hub and Inference</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>Glossary</h2>
+  <dl class="gloss">
+    <dt>Adapter</dt><dd>The saved LoRA weights, a small file used on top of the base model.</dd>
+    <dt>BF16</dt><dd>16-bit number format; 2 bytes per weight.</dd>
+    <dt>Checkpoint</dt><dd>A saved copy of the model at a point in training.</dd>
+    <dt>Domain adaptation</dt><dd>Making a general model better in one field, here finance.</dd>
+    <dt>Epoch</dt><dd>One pass through all the training data.</dd>
+    <dt>F1</dt><dd>Word-overlap score between an answer and the correct answer, from 0 to 1.</dd>
+    <dt>Fine-tuning</dt><dd>Further training of a pre-trained model on task-specific data.</dd>
+    <dt>Gated model</dt><dd>A model that needs approval on Hugging Face before download.</dd>
+    <dt>Hallucination</dt><dd>A confident answer that is not true.</dd>
+    <dt>Inference</dt><dd>Using a trained model to answer requests.</dd>
+    <dt>JSONL</dt><dd>JSON Lines: one JSON object per line.</dd>
+    <dt>LoRA</dt><dd>Low-Rank Adaptation: trains small matrices beside frozen weights.</dd>
+    <dt>Merge</dt><dd>Combining the adapter into the base model to make one model.</dd>
+    <dt>Overfitting</dt><dd>Memorising training data; worse results on new data.</dd>
+    <dt>POC</dt><dd>Proof of concept: a small demo that an idea works.</dd>
+    <dt>QLoRA</dt><dd>LoRA on a base model stored in 4-bit.</dd>
+    <dt>RAFT</dt><dd>Retrieval-augmented fine-tuning: training with source passages in the input.</dd>
+    <dt>RAG</dt><dd>Retrieval-augmented generation: adding retrieved documents to the prompt at question time, without training.</dd>
+    <dt>SEC</dt><dd>US Securities and Exchange Commission, where 10-K reports are filed.</dd>
+    <dt>Underfitting</dt><dd>Not learning enough; poor results on both training and new data.</dd>
+    <dt>Validation loss</dt><dd>Error on data kept out of training.</dd>
+    <dt>vLLM</dt><dd>A server that runs language models quickly and offers an OpenAI-compatible API.</dd>
+  </dl>
+  <p class="muted small">Sources: the project's own runs and logs on the AI MicroCloud workstation, the Hugging Face model and dataset pages, and the AI MicroCloud Model Hub and Inference pages.</p>
+</section>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fine-Tune Studio</title>
+<script>
+  // links are relative, so the address must end with "/" (e.g. .../proxy/8800 -> .../proxy/8800/)
+  if (!location.pathname.endsWith("/")) location.replace(location.pathname + "/" + location.search + location.hash);
+</script>
+<link rel="stylesheet" href="static/style.css?v=17">
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <div class="brand"><span class="logo">◆</span><div>Fine-Tune Studio<small>local</small></div></div>
+    <nav>
+      <button class="nav-group" id="ftToggle" aria-expanded="true"><span>▾</span>Fine-tune</button>
+      <div class="nav-sub" id="ftMenu">
+        <a href="#/jobs" data-nav="jobs"><span>1</span>Fine-tune jobs</a>
+        <a href="#/new" data-nav="new"><span>2</span>New fine-tune</a>
+        <a href="#/datasets" data-nav="datasets"><span>3</span>Datasets</a>
+        <a href="#/playground" data-nav="playground"><span>4</span>Playground</a>
+      </div>
+      <div class="nav-label">Deploy</div>
+      <a href="#/hub" data-nav="hub"><span>▣</span>Model Hub</a>
+      <a href="#/inference" data-nav="inference"><span>⇄</span>Inference</a>
+    </nav>
+    <div class="side-foot" id="hw">Checking hardware…</div>
+  </aside>
+  <main id="view"></main>
+</div>
+<div id="toast" role="status"></div>
+<script src="static/app.js?v=20"></script>
+</body>
+</html>

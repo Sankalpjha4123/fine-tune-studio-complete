@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fine-Tuning POC Results</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --fg:#1d1d1f; --muted:#6b6b70; --line:#d9d9de;
+  --teal:#0f8b7d; --teal-bg:#e3f4f1; --purple:#6a4bc4; --purple-bg:#eeeafb;
+  --amber:#b86e00; --amber-bg:#fdf1dc; --coral:#c8452f; --coral-bg:#fbe7e3;
+  --gray-bg:#efeff2; --blue:#2463c9; --blue-bg:#e4edfb;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141416; --card:#1d1d20; --fg:#ececef; --muted:#9a9aa2; --line:#34343a;
+    --teal:#3cc4b2; --teal-bg:#123330; --purple:#a58cf5; --purple-bg:#262040;
+    --amber:#f0b34a; --amber-bg:#3a2b10; --coral:#f07a64; --coral-bg:#3d1d17;
+    --gray-bg:#26262b; --blue:#6ea2f5; --blue-bg:#16243d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141416; --card:#1d1d20; --fg:#ececef; --muted:#9a9aa2; --line:#34343a;
+  --teal:#3cc4b2; --teal-bg:#123330; --purple:#a58cf5; --purple-bg:#262040;
+  --amber:#f0b34a; --amber-bg:#3a2b10; --coral:#f07a64; --coral-bg:#3d1d17;
+  --gray-bg:#26262b; --blue:#6ea2f5; --blue-bg:#16243d;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:19px;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--fg);color:var(--bg);font-size:13px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:0 0 18px}
+section[id]{scroll-margin-top:16px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+.card{border-radius:12px;padding:14px;border:1px solid var(--line)}
+.card h3{margin:0 0 6px}
+.card p{margin:0}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:3px 0}
+.card .lbl{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.c-teal{background:var(--teal-bg);border-color:var(--teal)}
+.c-coral{background:var(--coral-bg);border-color:var(--coral)}
+.c-purple{background:var(--purple-bg);border-color:var(--purple)}
+.c-blue{background:var(--blue-bg);border-color:var(--blue)}
+.c-gray{background:var(--gray-bg)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.tbl-wrap{overflow-x:auto;margin:0 0 10px}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.goal{font-size:16px;font-weight:600;border-left:4px solid var(--purple);padding:4px 0 4px 14px;margin:0 0 14px}
+.note{background:var(--gray-bg);border-radius:10px;padding:10px 14px;margin:14px 0 0;font-size:13.5px;color:var(--muted)}
+.note ul{margin:6px 0 0;padding-left:18px} .note li{margin:3px 0}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr)}
+.side{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 10px 24px 12px;border-right:1px solid var(--line);background:var(--card)}
+.side-title{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 8px}
+.side a{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:8px;color:var(--fg);text-decoration:none;font-size:13.5px;line-height:1.35}
+.side a span{flex:none;width:20px;color:var(--muted);font-weight:700}
+.side a:hover{background:var(--gray-bg)}
+main{max-width:1180px;margin:0;padding:24px 28px 60px 24px}
+.hero{display:flex;gap:22px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,var(--purple-bg),var(--card));border:1px solid var(--line);border-radius:16px;padding:20px 24px;margin:0 0 18px}
+.hero .big{font-size:18px;line-height:1.5;font-weight:600;margin:0}
+.hpills{display:flex;gap:8px;flex:none}
+.hpill{display:inline-block;text-align:center;padding:8px 16px;border-radius:999px;font-weight:700;font-size:14px;border:1px solid var(--line)}
+.p1{background:var(--purple-bg);color:var(--purple)} .p2{background:var(--blue-bg);color:var(--blue)} .p3{background:var(--teal-bg);color:var(--teal)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 4px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--gray-bg)}
+.stat b{display:block;font-size:18px;line-height:1.3}
+.stat span{font-size:12.5px;color:var(--muted)}
+.cat{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--purple)}
+.cat small{font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);font-size:12.5px}
+.cat::after{content:"";flex:1;height:1px;background:var(--line)}
+.cat.ok{color:var(--teal)} .cat.no{color:var(--coral)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.model{font-weight:600;white-space:nowrap}
+td.model small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.size{font-weight:700}
+.est{color:var(--muted)}
+tr.in td:first-child{box-shadow:inset 3px 0 0 var(--teal)}
+table.sortable{min-width:980px}
+table.sortable th{cursor:pointer;user-select:none;white-space:nowrap}
+table.sortable th:hover{color:var(--fg)}
+th[aria-sort="ascending"]::after{content:" ▲"} th[aria-sort="descending"]::after{content:" ▼"}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.yes{background:var(--teal-bg);color:var(--teal)}
+.pill.no{background:var(--gray-bg);color:var(--muted)}
+.pill.w{background:var(--purple-bg);color:var(--purple)}
+.pill.v{background:var(--blue-bg);color:var(--blue)}
+.pill.wv{background:var(--amber-bg);color:var(--amber)}
+.pill.fmt{background:var(--gray-bg);color:var(--fg)}
+.pill.com{background:var(--coral-bg);color:var(--coral)}
+.flag{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:1px 7px}
+.flag.cn{background:var(--coral-bg);color:var(--coral)} .flag.us{background:var(--blue-bg);color:var(--blue)} .flag.fr{background:var(--purple-bg);color:var(--purple)}
+@media (max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.layout{display:block}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:16px}main{padding:20px 16px 60px}section{padding:16px}.hero{flex-direction:column;align-items:flex-start}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr}h1{font-size:23px}.hpills{flex-wrap:wrap}}
+@media print{
+  .side{display:none!important} .layout{display:block!important} main{max-width:none!important;padding:0!important}
+  body{background:#fff;font-size:11px;line-height:1.4}
+  h1{font-size:22px} h2{font-size:15.5px;margin-bottom:8px} h3{font-size:12.5px;margin:6px 0 4px}
+  section{padding:12px 16px;margin:0 0 8px}
+  .card,tr{break-inside:avoid} h2{break-after:avoid} .cat{break-after:avoid}
+  .stats{grid-template-columns:repeat(4,1fr)!important}
+  .g2{grid-template-columns:repeat(2,1fr)!important} .g3{grid-template-columns:repeat(3,1fr)!important}
+  .hero{flex-direction:row!important;align-items:center!important;padding:12px 16px} .hero .big{font-size:14px}
+  th,td{padding:4px 6px;font-size:10.5px} table.sortable{min-width:0}
+  @page{size:A4;margin:10mm}
+}
+</style>
+<style>
+.formula{background:var(--gray-bg);border-radius:10px;padding:12px 16px;margin:4px 0 14px;font-weight:600}
+.formula small{display:block;font-weight:400;color:var(--muted);margin-top:4px}
+td.ok{color:var(--teal);font-weight:700} td.warn{color:var(--amber);font-weight:700} td.bad{color:var(--coral);font-weight:700}
+td.nw{white-space:nowrap}
+code{font:12.5px/1.4 ui-monospace,Consolas,monospace;background:var(--gray-bg);border-radius:5px;padding:1px 5px}
+.how-steps{margin:2px 0 12px;padding-left:20px}
+.how-steps li{margin:5px 0;font-size:14.5px;line-height:1.48;padding-left:2px}
+.how-steps li::marker{color:var(--teal);font-weight:800}
+.err{color:var(--muted)}
+.side a.sub{margin:0;padding:3px 8px 3px 36px;font-size:12.5px;color:var(--muted)}
+.side a.sub span{width:18px;font-weight:600}
+</style>
+<style>
+pre{font:12.5px/1.5 ui-monospace,Consolas,monospace;background:var(--gray-bg);border-radius:10px;padding:12px 16px;overflow-x:auto;margin:6px 0 14px;white-space:pre}
+.step{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 12px}
+.step h3{margin:0 0 6px;font-size:16px}
+.step h3 .sn{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--purple);color:#fff;font-size:13px;margin-right:8px}
+.step .theory{background:var(--purple-bg);border-radius:8px;padding:8px 12px;margin:8px 0 0;font-size:13.5px}
+.step .theory b{color:var(--purple)}
+td.ans{font-size:13px}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" aria-label="Contents">
+  <div class="side-title">Contents</div>
+  <a href="#s1"><span>1</span>Summary</a>
+  <a href="#s2"><span>2</span>What was run</a>
+  <a href="#s3"><span>3</span>The process, step by step</a>
+  <a href="#s4"><span>4</span>Training results</a>
+  <a href="#s5"><span>5</span>How it was evaluated</a>
+  <a href="#s6"><span>6</span>Evaluation results</a>
+  <a href="#s7"><span>7</span>What improved</a>
+  <a href="#s8"><span>8</span>The problem: invented numbers</a>
+  <a href="#s9"><span>9</span>Why it happens</a>
+  <a href="#s10"><span>10</span>Platform issues found</a>
+  <a href="#s11"><span>11</span>Next steps</a>
+</nav>
+<main>
+
+<h1>Fine-Tuning POC: GPU Run and Results</h1>
+<p class="sub">Results report · 7 November 2026 · Prepared by Sankalp · for AI MicroCloud</p>
+
+<div class="hero">
+  <p class="big">Qwen 2.5 7B was fine-tuned with QLoRA on 5,760 financial question-and-answer pairs on an AI MicroCloud GPU workstation, then compared with the original model on 100 questions. It learned the domain's answer style and some facts, but it now states invented numbers with confidence.</p>
+  <div class="hpills"><span class="hpill p1">QLoRA</span><span class="hpill p2">Qwen 2.5 7B</span><span class="hpill p3">Financial QA</span></div>
+</div>
+
+<section id="s1">
+  <h2><span class="n">1</span>Summary</h2>
+  <div class="stats">
+    <div class="stat"><b>~23 min</b><span>full training, 1,440 steps</span></div>
+    <div class="stat"><b>1.326 → 0.947</b><span>validation loss</span></div>
+    <div class="stat"><b>0.209 → 0.385</b><span>F1 on trained topics</span></div>
+    <div class="stat"><b>0.219 → 0.355</b><span>F1 on unseen companies</span></div>
+  </div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card c-teal"><div class="lbl">Worked</div><h3>Style and some knowledge</h3><ul>
+      <li>Short, direct answers in the dataset's style</li>
+      <li>General 10-K knowledge carried over to unseen companies</li>
+      <li>Training ran on one 24 GB GPU using about 6 GB</li></ul></div>
+    <div class="card c-coral"><div class="lbl">Problem</div><h3>Confident wrong numbers</h3><ul>
+      <li>Where the base model said it did not know, the fine-tuned model gave a specific, wrong figure</li>
+      <li>Many dataset questions do not name the company, so the answer cannot be known</li></ul></div>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>What was run</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Item</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td><b>Platform</b></td><td>AI MicroCloud workstation (JupyterLab)</td></tr>
+      <tr><td><b>GPU</b></td><td>NVIDIA RTX A5000, 24 GB</td></tr>
+      <tr><td><b>Machine</b></td><td>8 CPU, 64 GB RAM</td></tr>
+      <tr><td><b>Storage used</b></td><td><code>/home/jovyan/work</code>, a 98 GB permanent volume</td></tr>
+      <tr><td><b>Model</b></td><td><code>Qwen/Qwen2.5-7B-Instruct</code>: 7.6B parameters, BF16, 15.2 GB, Apache 2.0, not gated</td></tr>
+      <tr><td><b>Method</b></td><td>QLoRA: base model in 4-bit NF4 with double quantization, BF16 compute</td></tr>
+      <tr><td><b>LoRA</b></td><td>Rank 16, alpha 32, dropout 0.05, on <code>q_proj</code>, <code>k_proj</code>, <code>v_proj</code>, <code>o_proj</code></td></tr>
+      <tr><td><b>Data</b></td><td><code>virattt/financial-qa-10K</code>: 5,760 train, 640 validation, 600 test (6 companies held out: AXP, COST, EA, GIS, KR, PLTR)</td></tr>
+      <tr><td><b>Training</b></td><td>2 epochs, batch 4 × 2 accumulation, learning rate 2e-4, paged AdamW 8-bit, gradient checkpointing</td></tr>
+      <tr><td><b>Libraries</b></td><td>torch 2.14 (CUDA 12.6), transformers 5.22.1, peft 0.21.2, trl 1.17.1, bitsandbytes</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The plan named Llama 3.1 8B, but its download was refused (HTTP 401) because the Hugging Face account did not have access. Qwen 2.5 7B was used instead because it is open and does not need a token. QLoRA was chosen to keep GPU memory low.</p>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>The process, step by step</h2>
+
+  <div class="step"><h3><span class="sn">1</span>Start the workstation and check the GPU</h3>
+    <p><code>nvidia-smi</code> showed an RTX A5000 with 24 GB.</p></div>
+
+  <div class="step"><h3><span class="sn">2</span>Set up a permanent folder and environment</h3>
+    <p>A Python virtual environment, pip's temporary files and the Hugging Face cache were all placed on the permanent volume <code>/home/jovyan/work</code>.</p>
+    <p class="theory"><b>Why:</b> the home folder is temporary storage. The first attempt used it, and everything was lost when the workstation restarted during the model download.</p></div>
+
+  <div class="step"><h3><span class="sn">3</span>Install the libraries</h3>
+    <p>PyTorch, Transformers, PEFT, TRL, Accelerate and bitsandbytes. After the restart the workstation ran on a server with an older GPU driver (CUDA 12.2), so a matching PyTorch build (CUDA 12.6) was installed.</p></div>
+
+  <div class="step"><h3><span class="sn">4</span>Prepare the data</h3>
+    <p>The dataset was downloaded and split, keeping six whole companies out of training, and each row was turned into chat format:</p>
+<pre>{"messages": [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]}</pre></div>
+
+  <div class="step"><h3><span class="sn">5</span>Load the model in 4-bit and add LoRA</h3>
+    <p>The frozen 7.6B base model was loaded in 4-bit, and small LoRA weights were added to the attention layers.</p>
+    <p class="theory"><b>Theory:</b> QLoRA stores the frozen base weights in 4 bits (about a quarter of BF16) and converts them to BF16 for each calculation. Only the LoRA weights are trained, in higher precision.</p></div>
+
+  <div class="step"><h3><span class="sn">6</span>Run a 20-step test</h3>
+    <p>It took 43 seconds, used about 6.2 GB of GPU memory, and gave a validation loss of 1.326. A C compiler (GCC, installed into the permanent folder) had to be added first, because one of TRL's training kernels compiles code at run time.</p></div>
+
+  <div class="step"><h3><span class="sn">7</span>Run the full training</h3>
+    <p>2 epochs, 1,440 steps, in 1,366 seconds. Validation was checked every 200 steps, and the best checkpoint was kept.</p>
+    <p class="theory"><b>Theory:</b> each step predicts the answer tokens, measures cross-entropy loss, finds the gradients of the LoRA weights by backpropagation, and updates them.</p></div>
+
+  <div class="step"><h3><span class="sn">8</span>Evaluate against the original model</h3>
+    <p>The same 100 questions were answered by the original model and by the fine-tuned model, and each answer was scored against the correct answer.</p></div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>Training results</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Step</th><th>Epoch</th><th>Validation loss</th></tr></thead>
+    <tbody>
+      <tr><td class="num">20 (test run)</td><td class="num">–</td><td class="num">1.326</td></tr>
+      <tr><td class="num">200</td><td class="num">0.28</td><td class="num">0.988</td></tr>
+      <tr><td class="num">400</td><td class="num">0.56</td><td class="num">0.970</td></tr>
+      <tr><td class="num">600</td><td class="num">0.83</td><td class="num">0.962</td></tr>
+      <tr><td class="num">800</td><td class="num">1.11</td><td class="num">0.954</td></tr>
+      <tr><td class="num">1,000</td><td class="num">1.39</td><td class="num">0.955</td></tr>
+      <tr><td class="num">1,200</td><td class="num">1.67</td><td class="num">0.961</td></tr>
+      <tr><td class="num">1,400</td><td class="num">1.94</td><td class="num">0.967</td></tr>
+      <tr><td class="num"><b>1,440</b></td><td class="num">2.00</td><td class="num"><b>0.947</b> (best, saved)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Average training loss was 0.944. Validation loss fell steadily in the first epoch, rose slightly between steps 1,000 and 1,400 (a mild sign of overfitting), and was lowest at the final step. The sharp drop at the last step is unusual, so the evaluation, not the loss, is the real test.</p>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>How it was evaluated</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Group</th><th>Questions</th><th>What it shows</th></tr></thead>
+    <tbody>
+      <tr><td><b>Seen</b></td><td class="num">50</td><td>Questions from the training data: did it learn them?</td></tr>
+      <tr><td><b>New company</b></td><td class="num">50</td><td>Questions about the six held-out companies: does it generalise?</td></tr>
+    </tbody>
+  </table></div>
+  <p>Both models answered with greedy decoding (no randomness), up to 80 tokens. Each answer got a <b>word-overlap F1 score</b> from 0 to 1, measuring how many of its words match the correct answer.</p>
+  <div class="formula">F1 = 2 × precision × recall ÷ (precision + recall)
+    <small>Precision: share of the answer's words that are in the correct answer. Recall: share of the correct answer's words that are in the answer.</small></div>
+  <p class="note"><b>Limit of F1:</b> it rewards matching words, not correct facts. "The FIFO gross margin rates were 35.4% in 2022 and 36.7% in 2021" scores 0.85 against the correct 21.86% and 22.15%, because the sentence matches even though the numbers are wrong. F1 is used here as a rough guide, alongside reading the answers.</p>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>Evaluation results</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Measure</th><th>Seen: base</th><th>Seen: fine-tuned</th><th>New: base</th><th>New: fine-tuned</th></tr></thead>
+    <tbody>
+      <tr><td><b>Average F1</b></td><td class="num">0.209</td><td class="num ok">0.385</td><td class="num">0.219</td><td class="num ok">0.355</td></tr>
+      <tr><td><b>Better than the other model</b></td><td class="num">6</td><td class="num ok">37</td><td class="num">16</td><td class="num ok">32</td></tr>
+      <tr><td><b>Answers with F1 ≥ 0.5</b></td><td class="num">0</td><td class="num">20</td><td class="num">0</td><td class="num">13</td></tr>
+      <tr><td><b>Exact match (F1 = 1)</b></td><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">3</td></tr>
+      <tr><td><b>Average answer length (words)</b></td><td class="num">65</td><td class="num">18</td><td class="num">66</td><td class="num">17</td></tr>
+      <tr><td><b>Base said it had no data</b></td><td class="num">23</td><td class="num">–</td><td class="num">29</td><td class="num">–</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted small">The correct answers average 23 words (seen) and 24 words (new). "Base said it had no data" counts answers with phrases such as "I don't have" or "I would need". Ties are not counted in "Better than the other model".</p>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>What improved</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Question</th><th>Correct</th><th>Base</th><th>Fine-tuned</th></tr></thead>
+    <tbody>
+      <tr><td>[New] What section deals with financial statements and supplementary data?</td><td>Item 8</td><td class="ans bad">Points to the notes or MD&amp;A</td><td class="ans ok">Item 8</td></tr>
+      <tr><td>[New] What is the title of Item 8 in the financial document?</td><td>Financial Statements and Supplementary Data</td><td class="ans bad">Asks which document</td><td class="ans ok">Financial Statements and Supplementary Data</td></tr>
+      <tr><td>[Seen] What item number in IBM's annual report contains the financial statements for 2023?</td><td>Item 8</td><td class="ans bad">Says reports have no item numbers</td><td class="ans ok">Item 8</td></tr>
+      <tr><td>[Seen] What insurance products does BH Direct offer to small businesses?</td><td>Workers' compensation, property, auto, general and professional liability</td><td class="ans warn">General description</td><td class="ans ok">Property and casualty, workers' compensation, commercial auto, general liability</td></tr>
+    </tbody>
+  </table></div>
+  <p>The model learned how 10-K filings are organised and answered those questions correctly even for companies it never saw. It also stopped writing long, general answers.</p>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>The problem: invented numbers</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Question</th><th>Correct</th><th>Base</th><th>Fine-tuned</th></tr></thead>
+    <tbody>
+      <tr><td>[Seen] Total enterprise operating cash flow for 2023?</td><td>$12.9 billion</td><td class="ans">Says it has no data</td><td class="ans bad">$14,578 million</td></tr>
+      <tr><td>[Seen] Adjustment for Cadillac dealer strategy in 2023?</td><td>175</td><td class="ans">Says it would need official reports</td><td class="ans bad">$15 million</td></tr>
+      <tr><td>[Seen] Unused committed bank credit facilities, 31 Dec 2023?</td><td>$7.42 billion</td><td class="ans">Says it would need the reports</td><td class="ans bad">$4.5 billion</td></tr>
+      <tr><td>[New] Employees in the United States segment in 2023?</td><td>208,000</td><td class="ans">Says it has no data</td><td class="ans bad">15,478</td></tr>
+      <tr><td>[New] Depreciation and amortization expense for property and equipment in 2023?</td><td>$23.7 million</td><td class="ans">Asks which company</td><td class="ans bad">$1,457 million</td></tr>
+      <tr><td>[New] FIFO gross margin rates in 2022 and 2021?</td><td>21.86% and 22.15%</td><td class="ans">Asks which company</td><td class="ans bad">35.4% and 36.7%</td></tr>
+    </tbody>
+  </table></div>
+  <p class="goal">The base model said honestly that it did not know; the fine-tuned model gives a specific, confident, wrong figure. In finance this is a serious risk.</p>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>Why it happens</h2>
+  <ul class="how-steps">
+    <li><b>Questions without a company:</b> many questions, such as "total enterprise operating cash flow for 2023", do not say which company, so the answer cannot be known from the question.</li>
+    <li><b>Training teaches format:</b> every training answer is a direct figure, so the model learned to always give one, whether it knows it or not.</li>
+    <li><b>Limited memory:</b> a 7B model trained for 2 epochs cannot store thousands of specific figures from 69 companies.</li>
+    <li><b>Unseen companies:</b> fine-tuning cannot teach facts that were never in the training data.</li>
+  </ul>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>Platform issues found</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Issue</th><th>Effect</th><th>Workaround</th></tr></thead>
+    <tbody>
+      <tr><td><b>Home folder is temporary</b></td><td>Files and downloads in <code>~/work</code> were lost when the workstation restarted</td><td>Use <code>/home/jovyan/work</code> for everything</td></tr>
+      <tr><td><b>Restart during a large download</b></td><td>The workstation restarted while a 15 GB model downloaded to temporary storage (cause not confirmed)</td><td>Download to the permanent volume</td></tr>
+      <tr><td><b>Server changed after restart</b></td><td>The new server had an older GPU driver, and the installed PyTorch would not run</td><td>Install a PyTorch build that matches the driver</td></tr>
+      <tr><td><b>No C compiler</b></td><td>Training stopped when a kernel needed to compile code</td><td>Install GCC with conda into the permanent folder</td></tr>
+      <tr><td><b>Jupyter token hidden in logs</b></td><td>Hard to log in to JupyterLab</td><td>Platform should show the token or log users in automatically</td></tr>
+      <tr><td><b>GPU memory used by another process</b></td><td>Before the restart, about 13 GB of the 24 GB was already in use</td><td>Not seen after the restart; QLoRA keeps memory low</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>Next steps</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Option</th><th>What changes</th><th>Expected effect</th></tr></thead>
+    <tbody>
+      <tr><td><b>1. Company name in the question</b></td><td>Add the company (from the <code>ticker</code> column) to each question, e.g. "NVDA: …"</td><td>Questions become answerable; still plain fine-tuning</td></tr>
+      <tr><td><b>2. Teach "I don't know"</b></td><td>Add examples where the right answer is that the information is not available</td><td>Fewer invented figures</td></tr>
+      <tr><td><b>3. Passage in the input (RAFT)</b></td><td>Train with the filing passage (the <code>context</code> column) beside each question</td><td>Model learns to read documents; works with RAG</td></tr>
+      <tr><td><b>4. Fact-based scoring</b></td><td>Check whether numbers are correct, not only word overlap</td><td>A true accuracy figure</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Each retraining starts again from the base model, so the current adapter (<code>finance-qlora/final</code>) stays saved for comparison. The expected effects are estimates until each option is trained and evaluated.</p>
+  <p class="muted small">Files: the adapter, training log and <code>results.csv</code> are in <code>/home/jovyan/work</code> on the workstation; a copy of the 100 answers is in <code>D:\finetune-poc\results_qwen.csv</code>.</p>
+</section>
+
+</main>
+</div>
+</body>
+</html>

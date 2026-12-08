@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fine-Tuning POC Plan</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --fg:#1d1d1f; --muted:#6b6b70; --line:#d9d9de;
+  --teal:#0f8b7d; --teal-bg:#e3f4f1; --purple:#6a4bc4; --purple-bg:#eeeafb;
+  --amber:#b86e00; --amber-bg:#fdf1dc; --coral:#c8452f; --coral-bg:#fbe7e3;
+  --gray-bg:#efeff2; --blue:#2463c9; --blue-bg:#e4edfb;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141416; --card:#1d1d20; --fg:#ececef; --muted:#9a9aa2; --line:#34343a;
+    --teal:#3cc4b2; --teal-bg:#123330; --purple:#a58cf5; --purple-bg:#262040;
+    --amber:#f0b34a; --amber-bg:#3a2b10; --coral:#f07a64; --coral-bg:#3d1d17;
+    --gray-bg:#26262b; --blue:#6ea2f5; --blue-bg:#16243d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141416; --card:#1d1d20; --fg:#ececef; --muted:#9a9aa2; --line:#34343a;
+  --teal:#3cc4b2; --teal-bg:#123330; --purple:#a58cf5; --purple-bg:#262040;
+  --amber:#f0b34a; --amber-bg:#3a2b10; --coral:#f07a64; --coral-bg:#3d1d17;
+  --gray-bg:#26262b; --blue:#6ea2f5; --blue-bg:#16243d;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:19px;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--fg);color:var(--bg);font-size:13px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:0 0 18px}
+section[id]{scroll-margin-top:16px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+.card{border-radius:12px;padding:14px;border:1px solid var(--line)}
+.card h3{margin:0 0 6px}
+.card p{margin:0}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:3px 0}
+.card .lbl{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.c-teal{background:var(--teal-bg);border-color:var(--teal)}
+.c-coral{background:var(--coral-bg);border-color:var(--coral)}
+.c-purple{background:var(--purple-bg);border-color:var(--purple)}
+.c-blue{background:var(--blue-bg);border-color:var(--blue)}
+.c-gray{background:var(--gray-bg)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.tbl-wrap{overflow-x:auto;margin:0 0 10px}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.goal{font-size:16px;font-weight:600;border-left:4px solid var(--purple);padding:4px 0 4px 14px;margin:0 0 14px}
+.note{background:var(--gray-bg);border-radius:10px;padding:10px 14px;margin:14px 0 0;font-size:13.5px;color:var(--muted)}
+.note ul{margin:6px 0 0;padding-left:18px} .note li{margin:3px 0}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr)}
+.side{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 10px 24px 12px;border-right:1px solid var(--line);background:var(--card)}
+.side-title{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 8px}
+.side a{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:8px;color:var(--fg);text-decoration:none;font-size:13.5px;line-height:1.35}
+.side a span{flex:none;width:20px;color:var(--muted);font-weight:700}
+.side a:hover{background:var(--gray-bg)}
+main{max-width:1180px;margin:0;padding:24px 28px 60px 24px}
+.hero{display:flex;gap:22px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,var(--purple-bg),var(--card));border:1px solid var(--line);border-radius:16px;padding:20px 24px;margin:0 0 18px}
+.hero .big{font-size:18px;line-height:1.5;font-weight:600;margin:0}
+.hpills{display:flex;gap:8px;flex:none}
+.hpill{display:inline-block;text-align:center;padding:8px 16px;border-radius:999px;font-weight:700;font-size:14px;border:1px solid var(--line)}
+.p1{background:var(--purple-bg);color:var(--purple)} .p2{background:var(--blue-bg);color:var(--blue)} .p3{background:var(--teal-bg);color:var(--teal)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 4px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--gray-bg)}
+.stat b{display:block;font-size:18px;line-height:1.3}
+.stat span{font-size:12.5px;color:var(--muted)}
+.cat{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--purple)}
+.cat small{font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);font-size:12.5px}
+.cat::after{content:"";flex:1;height:1px;background:var(--line)}
+.cat.ok{color:var(--teal)} .cat.no{color:var(--coral)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.model{font-weight:600;white-space:nowrap}
+td.model small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.size{font-weight:700}
+.est{color:var(--muted)}
+tr.in td:first-child{box-shadow:inset 3px 0 0 var(--teal)}
+table.sortable{min-width:980px}
+table.sortable th{cursor:pointer;user-select:none;white-space:nowrap}
+table.sortable th:hover{color:var(--fg)}
+th[aria-sort="ascending"]::after{content:" ▲"} th[aria-sort="descending"]::after{content:" ▼"}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.yes{background:var(--teal-bg);color:var(--teal)}
+.pill.no{background:var(--gray-bg);color:var(--muted)}
+.pill.w{background:var(--purple-bg);color:var(--purple)}
+.pill.v{background:var(--blue-bg);color:var(--blue)}
+.pill.wv{background:var(--amber-bg);color:var(--amber)}
+.pill.fmt{background:var(--gray-bg);color:var(--fg)}
+.pill.com{background:var(--coral-bg);color:var(--coral)}
+.flag{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:1px 7px}
+.flag.cn{background:var(--coral-bg);color:var(--coral)} .flag.us{background:var(--blue-bg);color:var(--blue)} .flag.fr{background:var(--purple-bg);color:var(--purple)}
+@media (max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.layout{display:block}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:16px}main{padding:20px 16px 60px}section{padding:16px}.hero{flex-direction:column;align-items:flex-start}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr}h1{font-size:23px}.hpills{flex-wrap:wrap}}
+@media print{
+  .side{display:none!important} .layout{display:block!important} main{max-width:none!important;padding:0!important}
+  body{background:#fff;font-size:11px;line-height:1.4}
+  h1{font-size:22px} h2{font-size:15.5px;margin-bottom:8px} h3{font-size:12.5px;margin:6px 0 4px}
+  section{padding:12px 16px;margin:0 0 8px}
+  .card,tr{break-inside:avoid} h2{break-after:avoid} .cat{break-after:avoid}
+  .stats{grid-template-columns:repeat(4,1fr)!important}
+  .g2{grid-template-columns:repeat(2,1fr)!important} .g3{grid-template-columns:repeat(3,1fr)!important}
+  .hero{flex-direction:row!important;align-items:center!important;padding:12px 16px} .hero .big{font-size:14px}
+  th,td{padding:4px 6px;font-size:10.5px} table.sortable{min-width:0}
+  @page{size:A4;margin:10mm}
+}
+</style>
+<style>
+.formula{background:var(--gray-bg);border-radius:10px;padding:12px 16px;margin:4px 0 14px;font-weight:600}
+.formula small{display:block;font-weight:400;color:var(--muted);margin-top:4px}
+td.ok{color:var(--teal);font-weight:700} td.warn{color:var(--amber);font-weight:700} td.bad{color:var(--coral);font-weight:700}
+td.nw{white-space:nowrap}
+code{font:12.5px/1.4 ui-monospace,Consolas,monospace;background:var(--gray-bg);border-radius:5px;padding:1px 5px}
+.how-steps{margin:2px 0 12px;padding-left:20px}
+.how-steps li{margin:5px 0;font-size:14.5px;line-height:1.48;padding-left:2px}
+.how-steps li::marker{color:var(--teal);font-weight:800}
+.err{color:var(--muted)}
+.side a.sub{margin:0;padding:3px 8px 3px 36px;font-size:12.5px;color:var(--muted)}
+.side a.sub span{width:18px;font-weight:600}
+</style>
+<style>
+pre{font:12.5px/1.5 ui-monospace,Consolas,monospace;background:var(--gray-bg);border-radius:10px;padding:12px 16px;overflow-x:auto;margin:6px 0 14px;white-space:pre}
+.step{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 12px}
+.step h3{margin:0 0 6px;font-size:16px}
+.step h3 .sn{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--purple);color:#fff;font-size:13px;margin-right:8px}
+.step .theory{background:var(--purple-bg);border-radius:8px;padding:8px 12px;margin:8px 0 0;font-size:13.5px}
+.step .theory b{color:var(--purple)}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" aria-label="Contents">
+  <div class="side-title">Contents</div>
+  <a href="#s1"><span>1</span>The task</a>
+  <a href="#s2"><span>2</span>Core concepts</a>
+  <a href="#s3"><span>3</span>Why fine-tuning here</a>
+  <a href="#s4"><span>4</span>Dataset</a>
+  <a href="#s5"><span>5</span>Model selection</a>
+  <a href="#s6"><span>6</span>The process, step by step</a>
+  <a href="#s7"><span>7</span>Local server run and results</a>
+  <a href="#s8"><span>8</span>GPU run on AI MicroCloud</a>
+  <a href="#s9"><span>9</span>Enterprise-level approach</a>
+  <a href="#s10"><span>10</span>Risks and open questions</a>
+  <a href="#s11"><span>11</span>Next steps</a>
+</nav>
+<main>
+
+<h1>Fine-Tuning POC: Domain Adaptation on Financial Data</h1>
+<p class="sub">Project plan · 6 November 2026 · Prepared by Sankalp · for AI MicroCloud</p>
+
+<div class="hero">
+  <p class="big">A proof of concept that fine-tunes a small open model on public financial data, serves it for inference, and shows it answering finance questions better than the original model, as the basis for a domain adaptation feature on AI MicroCloud.</p>
+  <div class="hpills"><span class="hpill p1">Fine-tuning</span><span class="hpill p2">Financial data</span><span class="hpill p3">AI MicroCloud</span></div>
+</div>
+
+<section id="s1">
+  <h2><span class="n">1</span>The task</h2>
+  <p class="goal">Fine-tune a smaller model (8B or 3B) on a public financial dataset, create an inference from the fine-tuned model, and ask it questions on what it was trained with.</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Requirement from the senior</th><th>What it means for this POC</th></tr></thead>
+    <tbody>
+      <tr><td>Select which model to fine-tune</td><td>The user can choose a base model</td></tr>
+      <tr><td>Upload a dataset and fine-tune with it</td><td>Training uses the user's dataset</td></tr>
+      <tr><td>Any publicly available financial dataset</td><td>Public data with a usable license</td></tr>
+      <tr><td>A smaller model, 8B or 3B</td><td>Llama 3.1 8B on the GPU; a tiny model to test the process locally</td></tr>
+      <tr><td>Create an inference using the fine-tuned model</td><td>Serve it through an OpenAI-compatible API</td></tr>
+      <tr><td>Build a POC for domain adaptation</td><td>Show it working, then add it as an AI MicroCloud feature</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cat">Success criteria</div>
+  <ul class="how-steps">
+    <li>The fine-tuned model runs as an inference endpoint.</li>
+    <li>On the same test questions, it scores clearly better than the base model.</li>
+    <li>Someone else can repeat the process from this document.</li>
+  </ul>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>Core concepts</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Concept</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><b>Weights</b></td><td>The billions of numbers inside a model. Its knowledge and behaviour are stored in them.</td></tr>
+      <tr><td><b>Pre-training</b></td><td>Training a model from scratch on huge general data. Very expensive.</td></tr>
+      <tr><td><b>Fine-tuning</b></td><td>Further training of a pre-trained model on a smaller, task-specific dataset, which adjusts its weights.</td></tr>
+      <tr><td><b>Domain adaptation</b></td><td>Making a general model better in one field, here finance. Fine-tuning is the method used to do it.</td></tr>
+      <tr><td><b>Token</b></td><td>A piece of text turned into a number. Models read and write tokens, not words.</td></tr>
+      <tr><td><b>Loss</b></td><td>A number showing how wrong a prediction is. Training tries to lower it.</td></tr>
+      <tr><td><b>Gradient</b></td><td>How much and in which direction each weight should change to reduce the loss, found by backpropagation.</td></tr>
+      <tr><td><b>LoRA</b></td><td>Freezes the original weights and trains small extra weights added to them. Much cheaper than changing every weight.</td></tr>
+      <tr><td><b>QLoRA</b></td><td>LoRA on a model loaded in 4-bit, to save GPU memory.</td></tr>
+      <tr><td><b>Overfitting</b></td><td>The model memorises training examples instead of learning patterns. Seen when validation loss rises.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cat">How a model predicts</div>
+  <p>A model writes its answer one token at a time. Each time, it gives every possible next token a probability and picks one:</p>
+<pre>Question → Tokens → Embeddings → Attention layers → Scores → Probabilities → Next token → repeat</pre>
+  <p>Fine-tuning does not change this process. It changes the weights, so the probabilities change. For example, after "NVIDIA focused on PC", the probability of "graphics" can rise from 20% to 80% (illustrative numbers).</p>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>Why fine-tuning here</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th></th><th>Fine-tuning</th><th>RAG</th></tr></thead>
+    <tbody>
+      <tr><td><b>How it works</b></td><td>Changes the model's weights through training</td><td>Retrieves documents at question time and adds them to the prompt</td></tr>
+      <tr><td><b>Best for</b></td><td>Style, format, domain behaviour</td><td>Facts that change, answers with sources</td></tr>
+      <tr><td><b>Updating</b></td><td>Train again</td><td>Update the documents</td></tr>
+      <tr><td><b>Needs a vector database</b></td><td>No</td><td>Yes</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The senior asked for fine-tuning, so that is the method used. The phrase "convert it into vectors" usually describes RAG; in fine-tuning, text is converted into tokens. This needs to be confirmed with the senior (see section 10).</p>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>Dataset</h2>
+  <p>Chosen dataset: <code>virattt/financial-qa-10K</code> on Hugging Face. It contains question-and-answer pairs built from the 10-K annual reports that US public companies file with the SEC.</p>
+  <div class="stats">
+    <div class="stat"><b>7,000</b><span>question-answer pairs</span></div>
+    <div class="stat"><b>69</b><span>companies</span></div>
+    <div class="stat"><b>Public</b><span>no approval needed</span></div>
+    <div class="stat"><b>Not listed</b><span>license, to confirm</span></div>
+  </div>
+  <div class="cat">One row</div>
+<pre>{"question": "What area did NVIDIA initially focus on before expanding to other computationally intensive fields?",
+ "answer": "NVIDIA initially focused on PC graphics.",
+ "context": "Since our original focus on PC graphics, we have expanded to ...",
+ "ticker": "NVDA", "filing": "2023_10K"}</pre>
+  <div class="cat">How it is split</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>File</th><th>Rows</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>train.jsonl</code></td><td class="num">5,760</td><td>The model learns from it</td></tr>
+      <tr><td><code>val.jsonl</code></td><td class="num">640</td><td>Checks progress during training</td></tr>
+      <tr><td><code>test.jsonl</code></td><td class="num">600</td><td>Final check; six whole companies (AXP, COST, EA, GIS, KR, PLTR) never seen in training</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card c-blue"><div class="lbl">Alternative</div><h3>gbharti/finance-alpaca</h3><p>68,912 rows, MIT license. General finance with some GPT-generated data, so a less focused demo.</p></div>
+    <div class="card c-gray"><div class="lbl">Extra test</div><h3>PatronusAI/financebench</h3><p>150 questions on company filings, CC BY-NC 4.0. Harder, document-based questions.</p></div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>Model selection</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th></th><th>Local server (laptop)</th><th>GPU (AI MicroCloud)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Model</b></td><td><code>HuggingFaceTB/SmolLM2-360M-Instruct</code></td><td><code>meta-llama/Llama-3.1-8B-Instruct</code></td></tr>
+      <tr><td><b>Parameters</b></td><td class="num">362M</td><td class="num">8.03B</td></tr>
+      <tr><td><b>Size and format</b></td><td>0.72 GB, safetensors</td><td>16.06 GB, BF16 safetensors</td></tr>
+      <tr><td><b>License</b></td><td>Apache 2.0</td><td>Llama 3.1 Community License</td></tr>
+      <tr><td><b>Access</b></td><td>Open</td><td>Gated: approval needed on Hugging Face</td></tr>
+      <tr><td><b>Purpose</b></td><td>Prove the whole process works</td><td>The real POC result</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cat">Why these two</div>
+  <ul class="how-steps">
+    <li>The laptop has a 2 GB MX350 GPU and 7.7 GB RAM, so it cannot train an 8B or 3B model. A 360M model can run on its CPU.</li>
+    <li>The platform's workers each have one NVIDIA RTX 6000 Ada (48 GB), enough for LoRA on Llama 3.1 8B in BF16.</li>
+    <li>Both use the same scripts; only the model name and settings change.</li>
+  </ul>
+  <div class="cat">GPU memory needed (estimates)</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Model</th><th>Method</th><th>Minimum</th><th>Comfortable</th></tr></thead>
+    <tbody>
+      <tr><td>Llama 3.1 8B</td><td>LoRA (BF16)</td><td class="num">~24 GB</td><td class="num">40–48 GB</td></tr>
+      <tr><td>Llama 3.1 8B</td><td>QLoRA (4-bit)</td><td class="num">~12–16 GB</td><td class="num">24 GB</td></tr>
+      <tr><td>3B model</td><td>LoRA (BF16)</td><td class="num">~10–12 GB</td><td class="num">16–24 GB</td></tr>
+      <tr><td>SmolLM2-360M</td><td>LoRA</td><td class="num">~2–4 GB</td><td class="num">8 GB</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>The process, step by step</h2>
+
+  <div class="step"><h3><span class="sn">1</span>Set up the environment</h3>
+    <p>Create a Python virtual environment and install <code>torch</code>, <code>transformers</code>, <code>datasets</code>, <code>peft</code>, <code>trl</code> and <code>accelerate</code>.</p>
+    <p class="theory"><b>Theory:</b> a virtual environment keeps this project's libraries separate from other projects, so versions do not clash. PyTorch does the maths and gradients; Transformers loads the model; PEFT adds LoRA; TRL runs the training loop.</p></div>
+
+  <div class="step"><h3><span class="sn">2</span>Prepare the data</h3>
+    <p>Download the dataset, keep some companies out for testing, split the rest into train and validation, and convert each row to chat format:</p>
+<pre>{"messages": [{"role": "user", "content": "question"}, {"role": "assistant", "content": "answer"}]}</pre>
+    <p class="theory"><b>Theory:</b> the model learns only what the data shows, so data quality decides the result. Data the model never trains on is needed to tell real learning from memorising.</p></div>
+
+  <div class="step"><h3><span class="sn">3</span>Tokenize and build labels</h3>
+    <p>The chat template marks the question and answer; the tokenizer turns the text into token IDs.</p>
+    <p class="theory"><b>Theory:</b> at each position the label is the next token. Loss is usually counted only on the answer tokens, because the model must learn to write answers, not questions.</p></div>
+
+  <div class="step"><h3><span class="sn">4</span>Measure a baseline</h3>
+    <p>Ask the base model the test questions and record its answers before any training.</p>
+    <p class="theory"><b>Theory:</b> without a "before" score there is no way to prove fine-tuning helped.</p></div>
+
+  <div class="step"><h3><span class="sn">5</span>Add LoRA</h3>
+    <p>Freeze the base weights and add LoRA weights to the attention layers (<code>q_proj</code>, <code>k_proj</code>, <code>v_proj</code>, <code>o_proj</code>), with rank 16.</p>
+<pre>Final weight = Original weight (frozen) + A × B (trained)</pre>
+    <p class="theory"><b>Theory:</b> on a 4096 × 4096 matrix, full fine-tuning would train 16,777,216 weights; LoRA with rank 16 trains (4096 × 16) × 2 = 131,072, about 0.78%. That is why it needs far less memory. The extra weights start with no effect, so the model begins exactly as the original.</p></div>
+
+  <div class="step"><h3><span class="sn">6</span>Run the training loop</h3>
+    <p>For each batch of examples:</p>
+<pre>Input tokens → Prediction → Loss → Gradients → Weight update → Next batch</pre>
+    <p class="theory"><b>Theory:</b> the forward pass gives probabilities for the next token. Cross-entropy loss is −ln(probability of the correct token), so a 0.20 probability gives a loss of 1.61. Backpropagation uses the chain rule to find each LoRA weight's gradient, and the optimizer applies <i>new weight = old weight − learning rate × gradient</i>. One step is one update; one epoch is one pass through all the data.</p></div>
+
+  <div class="step"><h3><span class="sn">7</span>Validate and keep the best checkpoint</h3>
+    <p>Check loss on the validation set at regular steps, and save checkpoints.</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>What the losses do</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Training and validation both falling</td><td class="ok">Learning well</td></tr>
+        <tr><td>Training falling, validation rising</td><td class="bad">Overfitting: keep an earlier checkpoint</td></tr>
+        <tr><td>Both staying high</td><td class="warn">Underfitting: check data and learning rate</td></tr>
+      </tbody>
+    </table></div></div>
+
+  <div class="step"><h3><span class="sn">8</span>Evaluate against the baseline</h3>
+    <p>Ask the base and fine-tuned models the same questions: some from the training topics and some from the held-out companies. Mark each answer right or wrong and compare the totals.</p>
+    <p class="theory"><b>Theory:</b> a lower loss does not guarantee better answers. Only the answers themselves prove the result.</p></div>
+
+  <div class="step"><h3><span class="sn">9</span>Save or merge the model</h3>
+    <p>Keep the LoRA weights as an adapter (a few MB), or merge them into the base model to make one complete model (about 16 GB for Llama 3.1 8B).</p></div>
+
+  <div class="step"><h3><span class="sn">10</span>Serve it for inference</h3>
+    <p>Run the model with vLLM, either the merged model or the base model with the adapter (<code>--enable-lora</code>, <code>--lora-modules</code>), on one GPU.</p>
+    <p class="theory"><b>Theory:</b> serving runs only the prediction steps. The weights no longer change; the LoRA weights simply take part in the calculation.</p></div>
+
+  <div class="step"><h3><span class="sn">11</span>Demo and report</h3>
+    <p>Show the same questions answered by both models, with the before-and-after scores, settings, training time, GPU memory used and problems found.</p></div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>Local server run and results</h2>
+  <p>A test run on the laptop's CPU to prove the process, not to measure quality.</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Hardware</td><td>Intel Core i5-1135G7 CPU, 7.7 GB RAM (GPU not used)</td></tr>
+      <tr><td>Libraries</td><td>torch 2.15.0 (CPU), transformers 5.22.1, peft 0.21.2, trl 1.17.1, Python 3.14</td></tr>
+      <tr><td>Model</td><td>SmolLM2-360M-Instruct, BF16</td></tr>
+      <tr><td>LoRA</td><td>Rank 8, alpha 16, attention layers</td></tr>
+      <tr><td>Data</td><td>200 training and 20 validation examples</td></tr>
+      <tr><td>Training</td><td>50 updates, batch 1 × 4 accumulation, learning rate 2e-4</td></tr>
+    </tbody>
+  </table></div>
+  <div class="stats" style="margin-top:12px">
+    <div class="stat"><b>~20 min</b><span>training time</span></div>
+    <div class="stat"><b>3.128 → 1.959</b><span>training loss</span></div>
+    <div class="stat"><b>2.335 → 1.979</b><span>validation loss (step 25 → 50)</span></div>
+    <div class="stat"><b>6.3 MB</b><span>LoRA adapter</span></div>
+  </div>
+  <div class="cat">Answers before and after</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Question</th><th>Correct</th><th>Base</th><th>Fine-tuned</th></tr></thead>
+    <tbody>
+      <tr><td>Premiums revenue increase, 2022 to 2023</td><td>15.5%</td><td class="bad">100%</td><td class="bad">100%</td></tr>
+      <tr><td>When did Costco begin operations?</td><td>1983</td><td class="bad">1971</td><td class="bad">1971</td></tr>
+      <tr><td>Where did Costco start?</td><td>Seattle, Washington</td><td class="ok">Seattle, Washington</td><td class="warn">Washington only</td></tr>
+      <tr><td>Items excluded from adjusted EBIT guidance</td><td>Pension and investment items</td><td class="bad">"As a Hugging Face AI..."</td><td class="warn">On topic, but wrong</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cat">What it showed</div>
+  <ul class="how-steps">
+    <li>The full process works: data, training, validation, saving and comparison ran without errors.</li>
+    <li>Both losses fell, so the model was learning patterns from the data.</li>
+    <li>Answers became more on-topic, but facts did not improve. A 360M model with 200 examples is too small for that.</li>
+    <li>All six compared questions were ones the model had not trained on, and six is too few for a conclusion.</li>
+  </ul>
+  <p class="note">A follow-up check of the GPU scripts (training, evaluation and merge) also passed on the laptop with the small model.</p>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>GPU run on AI MicroCloud</h2>
+  <div class="cat">Workstation</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Field</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Image</td><td><code>quay.io/jupyter/base-notebook:latest</code> (contains <code>start.sh</code>)</td></tr>
+      <tr><td>Plan</td><td>New Dynamic Plan: 1 GPU, 8 vCPU, 64 GB RAM, 100 GB storage</td></tr>
+      <tr><td>Volume path</td><td><code>/home/jovyan/work</code></td></tr>
+      <tr><td>Environment</td><td><code>HF_TOKEN</code> (as a secret) and <code>HF_HOME=/home/jovyan/work/hf-cache</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="cat">Training settings</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Model</td><td>Llama 3.1 8B Instruct, BF16</td></tr>
+      <tr><td>LoRA</td><td>Rank 16, alpha 32, dropout 0.05, attention layers</td></tr>
+      <tr><td>Data</td><td>All 5,760 training and 640 validation examples</td></tr>
+      <tr><td>Epochs</td><td>2</td></tr>
+      <tr><td>Batch</td><td>4 × 2 accumulation</td></tr>
+      <tr><td>Learning rate</td><td>2e-4</td></tr>
+      <tr><td>Validation and saving</td><td>Every 200 steps, keeping the best checkpoint</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cat">Commands</div>
+<pre>nvidia-smi
+cd /home/jovyan/work
+pip install -r requirements-gpu.txt
+MAX_STEPS=20 python train_gpu.py                 # short test
+nohup python train_gpu.py > train.log 2>&1 &     # full training
+python evaluate_gpu.py                           # writes results.csv
+python merge_gpu.py                              # writes finance-llama/</pre>
+  <p class="note">The image has not been tested with the GPU yet, and GPU training speed is not known until the short test runs. The plan values are suggestions within a worker's limit of 16 vCPU and 93.3 GB RAM.</p>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>Enterprise-level approach</h2>
+  <p>How this POC would become a dependable domain adaptation feature on AI MicroCloud.</p>
+  <div class="cat">User flow on the platform</div>
+<pre>Select base model → Upload dataset → Validate data → Configure training → Run training job
+  → Evaluate against the base model → Approve → Register model version → Deploy inference</pre>
+  <div class="grid g2">
+    <div class="card c-teal"><div class="lbl">Data</div><h3>Governance and quality</h3><ul>
+      <li>Check the license of every dataset</li>
+      <li>Detect and remove personal or confidential data</li>
+      <li>Validate the format before training starts</li>
+      <li>Version datasets so every run can be repeated</li></ul></div>
+    <div class="card c-blue"><div class="lbl">Infrastructure</div><h3>Kubernetes and storage</h3><ul>
+      <li>Run training as a Kubernetes job with a GPU request</li>
+      <li>Keep datasets and model files in object storage (MinIO)</li>
+      <li>Queue jobs so GPUs are shared fairly</li>
+      <li>Scale to multiple GPUs for bigger models</li></ul></div>
+    <div class="card c-purple"><div class="lbl">Tracking</div><h3>Experiments and versions</h3><ul>
+      <li>Record settings, losses and scores for every run (for example MLflow)</li>
+      <li>Keep a model registry with versions and owners</li>
+      <li>Link each model to the exact data and code used</li></ul></div>
+    <div class="card c-coral"><div class="lbl">Quality gates</div><h3>Evaluation before release</h3><ul>
+      <li>A fixed test set per domain</li>
+      <li>Release only if the score beats the base model</li>
+      <li>Check general skills did not get worse</li>
+      <li>Safety and hallucination tests</li></ul></div>
+    <div class="card c-blue"><div class="lbl">Serving</div><h3>Inference</h3><ul>
+      <li>vLLM endpoints with API keys</li>
+      <li>One base model serving many LoRA adapters, one per customer or domain</li>
+      <li>Autoscaling and GPU limits per tenant</li></ul></div>
+    <div class="card c-gray"><div class="lbl">Operations</div><h3>Security and monitoring</h3><ul>
+      <li>Tokens and keys in secrets, never in code</li>
+      <li>Access control per organisation and namespace</li>
+      <li>Monitor latency, cost and answer quality</li>
+      <li>Retrain when data goes out of date</li></ul></div>
+  </div>
+  <div class="cat">POC vs enterprise</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th></th><th>This POC</th><th>Enterprise feature</th></tr></thead>
+    <tbody>
+      <tr><td><b>Scale</b></td><td>One model, one dataset</td><td>Many models, users and datasets</td></tr>
+      <tr><td><b>Running</b></td><td>Scripts in a workstation</td><td>Managed training jobs</td></tr>
+      <tr><td><b>Evaluation</b></td><td>Manual marking of 30 questions</td><td>Automated test suites and approval gates</td></tr>
+      <tr><td><b>Storage</b></td><td>Workstation volume</td><td>Object storage and a model registry</td></tr>
+      <tr><td><b>Serving</b></td><td>One vLLM instance</td><td>Scaled, secured, monitored endpoints</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>Risks and open questions</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Item</th><th>Why it matters</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><b>"Convert it into vectors"</b></td><td>Vectors usually mean RAG, not fine-tuning</td><td>Confirm with the senior</td></tr>
+      <tr><td><b>UI or demo only</b></td><td>Building the model and dataset selection UI is much more work</td><td>Confirm the scope</td></tr>
+      <tr><td><b>Dataset license</b></td><td><code>financial-qa-10K</code> lists no license</td><td>Get approval, or switch to <code>finance-alpaca</code> (MIT)</td></tr>
+      <tr><td><b>Model access</b></td><td>Llama 3.1 is gated</td><td>Get access approved before training</td></tr>
+      <tr><td><b>Model import error</b></td><td>An earlier Llama import failed with "model incomplete" in object storage</td><td>Check with the team, or serve from the volume</td></tr>
+      <tr><td><b>Domain Adaptations page</b></td><td>The platform already has this menu item</td><td>Check whether it should be used</td></tr>
+      <tr><td><b>Wrong facts</b></td><td>A fine-tuned model can still answer incorrectly</td><td>Test on held-out questions and report honestly</td></tr>
+      <tr><td><b>Stale data</b></td><td>Filings are from 2023</td><td>State the data date in the demo</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>Next steps</h2>
+  <ol class="how-steps">
+    <li>Confirm the open questions in section 10 with the senior.</li>
+    <li>Start a GPU workstation on AI MicroCloud and check the GPU with <code>nvidia-smi</code>.</li>
+    <li>Upload the data and scripts, run the 20-step test, then the full training.</li>
+    <li>Evaluate 30 questions and record the before-and-after scores.</li>
+    <li>Merge the model, serve it with vLLM and run the demo.</li>
+    <li>Write the final POC report and propose the platform feature.</li>
+  </ol>
+  <p class="goal" style="margin-top:16px">Status: the process is proven on the laptop; the real result needs the GPU run on Llama 3.1 8B.</p>
+  <p class="muted small">Sources: Hugging Face model and dataset pages (checked for this project), the local training run of 5 November 2026, and AI MicroCloud's data center page. GPU memory figures are estimates.</p>
+</section>
+
+</main>
+</div>
+</body>
+</html>

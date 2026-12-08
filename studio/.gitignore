@@ -1,0 +1,14 @@
+# Created by the Studio while it runs: uploads, datasets, jobs, trained models, API keys, reports
+data/
+runs/
+studio.log
+studio.pid
+*.log
+
+# Python and local environments
+__pycache__/
+*.pyc
+.venv/
+venv/
+hf-cache/
+tmp/
